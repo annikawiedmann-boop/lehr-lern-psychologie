@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Karteikarten-Trainer: Lehr-Lern-Psychologie</title>
+    <style>
+        :root {
+            --bg-color: #f4f7fb;
+            --card-bg: #ffffff;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --success-bg: #dcfce7;
+            --success-text: #166534;
+            --success-border: #86efac;
+            --error-bg: #fee2e2;
+            --error-text: #991b1b;
+            --error-border: #fca5a5;
+            --radius: 12px;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.06), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 720px;
+            margin: auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* Modul-Filter & Steuerung */
+        .controls-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-bg);
+            padding: 14px 18px;
+            border-radius: var(--radius);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            margin-bottom: 18px;
+            border: 1px solid var(--border-color);
+        }
+
+        .controls-bar select {
+            flex: 1;
+            min-width: 220px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background-color: #f8fafc;
+            color: var(--text-main);
+            font-size: 0.95rem;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .controls-bar select:focus {
+            border-color: var(--primary);
+        }
+
+        .btn-secondary {
+            padding: 10px 16px;
+            background-color: #f1f5f9;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background-color: #e2e8f0;
+        }
+
+        /* Fortschrittsanzeige */
+        .progress-section {
+            background: var(--card-bg);
+            padding: 16px 20px;
+            border-radius: var(--radius);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text-muted);
+        }
+
+        .stats-row span strong {
+            color: var(--text-main);
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 10px;
+            background-color: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background-color: var(--primary);
+            width: 0%;
+            transition: width 0.35s ease;
+        }
+
+        /* Karteikarte */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 32px 28px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s ease;
+        }
+
+        .module-badge {
+            display: inline-block;
+            background-color: #eff6ff;
+            color: var(--primary);
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 999px;
+            margin-bottom: 18px;
+            letter-spacing: 0.02em;
+        }
+
+        .question-text {
+            font-size: 1.3rem;
+            line-height: 1.6;
+            color: var(--text-main);
+            margin-bottom: 26px;
+            font-weight: 500;
+        }
+
+        .blank-placeholder {
+            display: inline-block;
+            min-width: 110px;
+            border-bottom: 2.5px dashed var(--primary);
+            color: var(--primary);
+            font-weight: 700;
+            text-align: center;
+            padding: 0 6px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 1.1rem;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        input[type="text"]:disabled {
+            background-color: #f8fafc;
+            color: var(--text-muted);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 6px;
+        }
+
+        .btn-primary {
+            flex: 1;
+            padding: 14px 20px;
+            background-color: var(--primary);
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-next {
+            background-color: #0f172a;
+        }
+
+        .btn-next:hover {
+            background-color: #334155;
+        }
+
+        /* Feedback Box */
+        .feedback-box {
+            margin-top: 20px;
+            padding: 16px 18px;
+            border-radius: 8px;
+            display: none;
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+
+        .feedback-box.correct {
+            display: block;
+            background-color: var(--success-bg);
+            color: var(--success-text);
+            border: 1px solid var(--success-border);
+        }
+
+        .feedback-box.incorrect {
+            display: block;
+            background-color: var(--error-bg);
+            color: var(--error-text);
+            border: 1px solid var(--error-border);
+        }
+
+        .feedback-title {
+            font-weight: 700;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Abschluss-Bildschirm */
+        .completion-screen {
+            text-align: center;
+            padding: 20px 10px;
+            display: none;
+        }
+
+        .completion-screen h2 {
+            font-size: 1.8rem;
+            color: #166534;
+            margin-bottom: 12px;
+        }
+
+        .completion-screen p {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .keyboard-hint {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        kbd {
+            background-color: #e2e8f0;
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-size: 0.8rem;
+            font-family: monospace;
+            color: var(--text-main);
+        }
+
+        @media (max-width: 520px) {
+            .card {
+                padding: 22px 18px;
+            }
+            .question-text {
+                font-size: 1.15rem;
+            }
+            .action-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Lehr-Lern-Psychologie</h1>
+        <p>Interaktiver Karteikarten- &amp; Lückentext-Trainer</p>
+    </header>
+
+    <div class="controls-bar">
+        <select id="moduleSelect" aria-label="Modul auswählen">
+            <option value="ALL">Alle Module (Gesamter Stapel)</option>
+        </select>
+        <button id="restartBtn" class="btn-secondary" title="Runde neu mischen und starten">↻ Neu starten</button>
+    </div>
+
+    <div class="progress-section">
+        <div class="stats-row">
+            <span>Gewusst: <strong id="knownCount">0</strong> / <strong id="totalCount">0</strong></span>
+            <span>Im Stapel übrig: <strong id="remainingCount">0</strong></span>
+        </div>
+        <div class="progress-bar-bg">
+            <div id="progressBar" class="progress-bar-fill"></div>
+        </div>
+    </div>
+
+    <main class="card">
+        <div id="quizArea">
+            <div id="moduleBadge" class="module-badge">Modul</div>
+            <div id="questionText" class="question-text">Lade Frage...</div>
+
+            <div class="input-group">
+                <input type="text" id="answerInput" placeholder="Fachbegriff eingeben..." autocomplete="off" spellcheck="false">
+                <div class="action-buttons">
+                    <button id="submitBtn" class="btn-primary">Antwort prüfen</button>
+                    <button id="nextBtn" class="btn-primary btn-next" style="display: none;">Nächste Karte →</button>
+                </div>
+            </div>
+
+            <div id="feedbackBox" class="feedback-box" role="alert">
+                <div id="feedbackTitle" class="feedback-title"></div>
+                <div id="feedbackDetail"></div>
+            </div>
+        </div>
+
+        <div id="completionScreen" class="completion-screen">
+            <h2>🎉 Hervorragend! Runde abgeschlossen!</h2>
+            <p id="completionStats">Du hast alle Begriffe erfolgreich gewusst.</p>
+            <button id="playAgainBtn" class="btn-primary">Neuen Durchgang starten</button>
+        </div>
+    </main>
+
+    <div class="keyboard-hint">
+        Tipp: Drücke <kbd>Enter</kbd> zum Prüfen und erneut <kbd>Enter</kbd> für die nächste Karte.
+    </div>
+</div>
+
+<script>
+    const rawCards = [
+        // Modul 1: Behaviorismus & Verhaltensänderung
+        { module: "Modul 1: Behaviorismus & Verhaltensänderung", sentence: "Die Lerntheorie, die Lernen als beobachtbare Verhaltensänderung durch Reize und Konsequenzen erklärt, heißt ___.", answer: "Behaviorismus" },
+        { module: "Modul 1: Behaviorismus & Verhaltensänderung", sentence: "Das Prinzip, dass zwei Reize verknüpft werden, wenn sie zeitlich und räumlich eng zusammen auftreten, nennt man ___.", answer: "Kontiguität" },
+        { module: "Modul 1: Behaviorismus & Verhaltensänderung", sentence: "Das Lernen von reflexartigem Antwortverhalten durch Kopplung eines neutralen mit einem unkonditionierten Reiz heißt ___.", answer: "Klassische Konditionierung" },
+        { module: "Modul 1: Behaviorismus & Verhaltensänderung", sentence: "Ein ursprünglich neutraler Reiz, der nach dem Lernprozess eigenständig eine gelernt Reaktion auslöst, ist ein ___.", answer: "Konditionierter Reiz" },
+        { module: "Modul 1: Behaviorismus & Verhaltensänderung", sentence: "Lernen von Wirkverhalten durch darauf folgende Konsequenzen nennt man ___.", answer: "Operante Konditionierung" },
+        { module: "Modul 1: Behaviorismus & Verhaltensänderung", sentence: "Die funktionale Abhängigkeit zwischen einem Verhalten und seiner Konsequenz heißt ___.", answer: "Kontingenz" },
+        { module: "Modul 1: Behaviorismus & Verhaltensänderung", sentence: "Das Hinzufügen eines angenehmen Reizes zur Verhaltenssteigerung heißt ___.", answer: "Positive Verstärkung" },
+        { module: "Modul 1: Behaviorismus & Verhaltensänderung", sentence: "Das Entfernen eines unangenehmen Reizes zur Verhaltenssteigerung heißt ___.", answer: "Negative Verstärkung" },
+        { module: "Modul 1: Behaviorismus & Verhaltensänderung", sentence: "Das Hinzufügen eines aversiven oder Entfernen eines angenehmen Reizes zur Verhaltensreduktion heißt ___.", answer: "Bestrafung" },
+        { module: "Modul 1: Behaviorismus & Verhaltensänderung", sentence: "Der stufenweise Aufbau eines komplexen Zielverhaltens durch Verstärkung von Teilschritten heißt ___.", answer: "Shaping" },
+
+        // Modul 2: Kognitive Entwicklung (Piaget & Wygotski)
+        { module: "Modul 2: Kognitive Entwicklung (Piaget & Wygotski)", sentence: "Die Anpassung des Denkens an die Umwelt durch Assimilation und Akkommodation nennt Piaget ___.", answer: "Adaption" },
+        { module: "Modul 2: Kognitive Entwicklung (Piaget & Wygotski)", sentence: "Das Einordnen neuer Informationen in bereits bestehende Schemata heißt ___.", answer: "Assimilation" },
+        { module: "Modul 2: Kognitive Entwicklung (Piaget & Wygotski)", sentence: "Die Veränderung oder Neubildung mentaler Schemata bei neuen Erfahrungen heißt ___.", answer: "Akkommodation" },
+        { module: "Modul 2: Kognitive Entwicklung (Piaget & Wygotski)", sentence: "Der kognitive Antrieb zur Wiederherstellung eines mentalen Gleichgewichts heißt ___.", answer: "Äquilibration" },
+        { module: "Modul 2: Kognitive Entwicklung (Piaget & Wygotski)", sentence: "Ein kognitives Ungleichgewicht durch nicht ausreichende Schemata nennt man ___.", answer: "Disäquilibration" },
+        { module: "Modul 2: Kognitive Entwicklung (Piaget & Wygotski)", sentence: "Die Denkstufe (ca. 7-11 Jahre) mit logischen Operationen an konkreten Objekten heißt ___.", answer: "Konkret-operationales Denken" },
+        { module: "Modul 2: Kognitive Entwicklung (Piaget & Wygotski)", sentence: "Die Denkstufe ab ca. 12 Jahren mit der Fähigkeit zu abstraktem und hypothetischem Denken heißt ___.", answer: "Formal-operationales Denken" },
+        { module: "Modul 2: Kognitive Entwicklung (Piaget & Wygotski)", sentence: "Die Umwandlung sozialer Interaktionen in innere Denkprozesse nach Wygotski heißt ___.", answer: "Internalisierung" },
+        { module: "Modul 2: Kognitive Entwicklung (Piaget & Wygotski)", sentence: "Der Bereich zwischen aktuellem Können und potenziellem Können mit Unterstützung heißt ___.", answer: "Zone der proximalen Entwicklung" },
+        { module: "Modul 2: Kognitive Entwicklung (Piaget & Wygotski)", sentence: "Das vorübergehende Bereitstellen eines gedanklichen Unterstützungsgerüsts heißt ___.", answer: "Scaffolding" },
+
+        // Modul 3: Sozial-kognitive Lerntheorie (Bandura)
+        { module: "Modul 3: Sozial-kognitive Lerntheorie (Bandura)", sentence: "Die Lerntheorie, die kognitive Prozesse und soziales Umfeld verbindet, heißt ___.", answer: "Sozial-kognitive Theorie" },
+        { module: "Modul 3: Sozial-kognitive Lerntheorie (Bandura)", sentence: "Der Erwerb von Verhalten durch das Beobachten anderer Personen heißt ___.", answer: "Beobachtungslernen" },
+        { module: "Modul 3: Sozial-kognitive Lerntheorie (Bandura)", sentence: "Die Phasen Aufmerksamkeit, Behalten, Ausführung und Motivation gehören zu den ___.", answer: "Vier Komponenten des Beobachtungslernens" },
+        { module: "Modul 3: Sozial-kognitive Lerntheorie (Bandura)", sentence: "Das Wechselspiel aus Person, Umwelt und Verhalten heißt ___.", answer: "Triadischer reziproker Determinismus" },
+        { module: "Modul 3: Sozial-kognitive Lerntheorie (Bandura)", sentence: "Die zukunftsorientierte Überzeugung, eine spezifische Aufgabe erfolgreich zu meistern, ist die ___.", answer: "Selbstwirksamkeit" },
+        { module: "Modul 3: Sozial-kognitive Lerntheorie (Bandura)", sentence: "Kompetenzerleben, Modelle, soziale Überzeugung und emotionale Zustände sind die 4 ___.", answer: "Quellen der Selbstwirksamkeit" },
+        { module: "Modul 3: Sozial-kognitive Lerntheorie (Bandura)", sentence: "Das globale Selbstbild der eigenen Fähigkeiten im Vergleich zu anderen heißt ___.", answer: "Selbstkonzept" },
+        { module: "Modul 3: Sozial-kognitive Lerntheorie (Bandura)", sentence: "Die Fähigkeit zur aktiven und zielgerichteten Gestaltung des eigenen Handeln heißt ___.", answer: "Agency" },
+
+        // Modul 4: Motivation & Attribution
+        { module: "Modul 4: Motivation & Attribution", sentence: "Motivation um der Sache selbst willen aus Interesse oder Freude heißt ___.", answer: "Intrinsische Motivation" },
+        { module: "Modul 4: Motivation & Attribution", sentence: "Motivation zur Erreichung externer Belohnungen oder Vermeidung von Druck heißt ___.", answer: "Extrinsische Motivation" },
+        { module: "Modul 4: Motivation & Attribution", sentence: "Der Zustand des vollständigen Fehlens von Motivation heißt ___.", answer: "Amotivation" },
+        { module: "Modul 4: Motivation & Attribution", sentence: "Das psychologische Grundbedürfnis nach Selbstbestimmung heißt ___.", answer: "Autonomie" },
+        { module: "Modul 4: Motivation & Attribution", sentence: "Die subjektive Ausrichtung auf Lernziele (Kompetenz) oder Leistungsziele (Noten) heißt ___.", answer: "Zielorientierung" },
+        { module: "Modul 4: Motivation & Attribution", sentence: "Die subjektive Ursachenzuschreibung für Erfolg oder Misserfolg heißt ___.", answer: "Attribution" },
+        { module: "Modul 4: Motivation & Attribution", sentence: "Die Attributionsdimension, die angibt, ob eine Ursache beeinflussbar ist, heißt ___.", answer: "Kontrollierbarkeit" },
+        { module: "Modul 4: Motivation & Attribution", sentence: "Zustand der Passivität nach wiederholt erlebter Unbeeinflussbarkeit von Misserfolgen heißt ___.", answer: "Erlernte Hilflosigkeit" },
+
+        // Modul 5: Gedächtnis & Wissenserwerb
+        { module: "Modul 5: Gedächtnis & Wissenserwerb", sentence: "Das Gedächtnissystem mit begrenzter Kapazität zur aktiven Informationsverarbeitung ist das ___.", answer: "Arbeitsgedächtnis" },
+        { module: "Modul 5: Gedächtnis & Wissenserwerb", sentence: "Der dauerhafte Speicher des Gehirns mit nahezu unbegrenzter Kapazität ist das ___.", answer: "Langzeitgedächtnis" },
+        { module: "Modul 5: Gedächtnis & Wissenserwerb", sentence: "Das im Langzeitgedächtnis verankerte Wissen als Basis für neues Lernen heißt ___.", answer: "Vorwissen" },
+        { module: "Modul 5: Gedächtnis & Wissenserwerb", sentence: "Das 'Wissen über das Was und Warum' (Begriffe, Konzepte) heißt ___.", answer: "Konzeptuelles Wissen" },
+        { module: "Modul 5: Gedächtnis & Wissenserwerb", sentence: "Das 'Wissen über das Wie' (Handlungsabläufe, Fähigkeiten) heißt ___.", answer: "Prozedurales Wissen" },
+        { module: "Modul 5: Gedächtnis & Wissenserwerb", sentence: "Die kognitiven Fähigkeiten plus motivationale Bereitschaft zur Problemlösung nennt man ___.", answer: "Kompetenz" },
+        { module: "Modul 5: Gedächtnis & Wissenserwerb", sentence: "Lernen als nachhaltiger Aufbau, bei dem Neues auf vorhandenes Vorwissen aufbaut, heißt ___.", answer: "Kumulatives Lernen" },
+        { module: "Modul 5: Gedächtnis & Wissenserwerb", sentence: "Eine ganzheitliche, innere Repräsentation eines komplexen Systems heißt ___.", answer: "Mentales Modell" },
+        { module: "Modul 5: Gedächtnis & Wissenserwerb", sentence: "Aktives Lernen durch Selektieren, Organisieren und Integrieren von Informationen heißt ___.", answer: "Generatives Lernen" },
+        { module: "Modul 5: Gedächtnis & Wissenserwerb", sentence: "Die Methode, sich Lösungsschritte in eigenen Worten selbst zu erklären, heißt ___.", answer: "Selbsterklären" },
+
+        // Modul 6: Informationsverarbeitung & Gedächtnisprozesse
+        { module: "Modul 6: Informationsverarbeitung & Gedächtnisprozesse", sentence: "Die Aufnahme und Umwandlung von Reizen in das Gedächtnissystem heißt ___.", answer: "Enkodierung" },
+        { module: "Modul 6: Informationsverarbeitung & Gedächtnisprozesse", sentence: "Die Intensität der gedanklichen Auseinandersetzung mit Inhalten heißt ___.", answer: "Verarbeitungstiefe" },
+        { module: "Modul 6: Informationsverarbeitung & Gedächtnisprozesse", sentence: "Die gezielte Verknüpfung neuer Informationen mit Vorwissen heißt ___.", answer: "Elaboration" },
+        { module: "Modul 6: Informationsverarbeitung & Gedächtnisprozesse", sentence: "Der Prozess des Reaktivierens gespeicherter Informationen heißt ___.", answer: "Abruf" },
+        { module: "Modul 6: Informationsverarbeitung & Gedächtnisprozesse", sentence: "Das Prinzip, dass der Abruf vom Übereinstimmen des Lern- und Abrufkontexts abhängt, heißt ___.", answer: "Enkodierspezifität" },
+
+        // Modul 7: Verstehen & Lerntransfer
+        { module: "Modul 7: Verstehen & Lerntransfer", sentence: "Das Phänomen, dass vorhandenes Wissen in neuen Situationen nicht angewendet wird, heißt ___.", answer: "Wissensträgheit" },
+        { module: "Modul 7: Verstehen & Lerntransfer", sentence: "Konkrete, äußere Einkleidungen einer Aufgabe sind ihre ___.", answer: "Oberflächenmerkmale" },
+        { module: "Modul 7: Verstehen & Lerntransfer", sentence: "Das zugrunde liegende Lösungsprinzip einer Aufgabe ist ihre ___.", answer: "Tiefenstruktur" },
+        { module: "Modul 7: Verstehen & Lerntransfer", sentence: "Verständnis durch bloßes Auswendiglernen unterscheidet sich von tiefem Verständnis im Grad der ___.", answer: "Oberflächliches und tiefes Verständnis" },
+        { module: "Modul 7: Verstehen & Lerntransfer", sentence: "Das Modell von Thorndike, dass Transfer nur bei konkreten Übereinstimmungen gelingt, heißt ___.", answer: "Theorie der identischen Elemente" },
+        { module: "Modul 7: Verstehen & Lerntransfer", sentence: "Die Abstraktion des allgemeinen Kerns einer Aufgabe nach Judd heißt ___.", answer: "Prinzipienerkennung" },
+        { module: "Modul 7: Verstehen & Lerntransfer", sentence: "Die Übertragung einer Lösungsstruktur auf ein neues Problem durch Tiefenstruktur heißt ___.", answer: "Analogiebildung" },
+        { module: "Modul 7: Verstehen & Lerntransfer", sentence: "Die bewusste Steuerung und Überwachung der eigenen Denkschritte heißt ___.", answer: "Metakognitive Kontrolle" },
+
+        // Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität
+        { module: "Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität", sentence: "Die aktive Steuerung der eigenen Gedanken, Motivation und Handlungen zum Lernen heißt ___.", answer: "Selbstreguliertes Lernen" },
+        { module: "Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität", sentence: "Strategien zur unmittelbaren Informationsverarbeitung (Wiederholen, Organisieren) heißen ___.", answer: "Kognitive Lernstrategien" },
+        { module: "Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität", sentence: "Strategien zur Planung, Überwachung und Steuerung des Lernens heißen ___.", answer: "Metakognitive Strategien" },
+        { module: "Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität", sentence: "Der Übergang von externer Steuerung durch die Lehrperson zur Selbststeuerung heißt ___.", answer: "Fremdregulation und Co-Regulation" },
+        { module: "Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität", sentence: "Ein Unterrichtsansatz, bei dem Denkprozesse demonstriert und schrittweise übergeben werden, heißt ___.", answer: "Cognitive Apprenticeship" },
+        { module: "Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität", sentence: "Mediations-, Produktions- und Nutzungsdefizit sind Formen von ___.", answer: "Strategiedefizit" },
+        { module: "Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität", sentence: "Explizites Unterrichten von Strategien im Vergleich zur Gestaltung komplexer Lernumgebungen ist die ___.", answer: "Direkte Förderung von SRL" },
+        { module: "Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität", sentence: "Lernumgebungsgestaltung ohne expliziten Strategieunterricht ist die ___.", answer: "Indirekte Aktivierung von SRL" },
+        { module: "Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität", sentence: "Das Ausmaß, in dem Unterricht Lehr-Lern-Ziele wirksam fördert, beschreibt die ___.", answer: "Unterrichtsqualität" },
+        { module: "Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität", sentence: "Normativ wünschbarer Unterricht unterscheidet sich von empirisch wirksamem Unterricht in ___.", answer: "Guter Unterricht" },
+        { module: "Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität", sentence: "Empirisch nachgewiesener Lernzuwachs bei Schüler:innen kennzeichnet ___.", answer: "Effektiver Unterricht" },
+        { module: "Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität", sentence: "Äußerlich wahrnehmbare Merkmale wie Methoden oder Medien sind die ___.", answer: "Sichtstrukturen des Unterrichts" },
+        { module: "Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität", sentence: "Tatsächliche kognitive und soziale Lehr-Lern-Prozesse im Kopf der Lernenden sind die ___.", answer: "Tiefenstrukturen des Unterrichts" },
+        { module: "Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität", sentence: "Klassenführung, kognitive Aktivierung und konstruktive Unterstützung bilden die 3 ___.", answer: "Basisdimensionen der Unterrichtsqualität" },
+        { module: "Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität", sentence: "Effiziente Zeitnutzung und Störungsprävention beschreibt die Basisdimension ___.", answer: "Klassenführung" },
+        { module: "Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität", sentence: "Anregung zu tiefem Verstehen und Durchdenken von Aufgaben beschreibt die Basisdimension ___.", answer: "Kognitive Aktivierung" },
+        { module: "Modul 8: Selbstreguliertes Lernen (SRL) & Unterrichtsqualität", sentence: "Wertschätzendes Klima, Feedback und individuelle Hilfestellungen beschreiben die ___.", answer: "Konstruktive Unterstützung" }
+    ];
+
+    // DOM-Elemente
+    const moduleSelect = document.getElementById('moduleSelect');
+    const restartBtn = document.getElementById('restartBtn');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+    const knownCountEl = document.getElementById('knownCount');
+    const totalCountEl = document.getElementById('totalCount');
+    const remainingCountEl = document.getElementById('remainingCount');
+    const progressBarEl = document.getElementById('progressBar');
+
+    const quizArea = document.getElementById('quizArea');
+    const completionScreen = document.getElementById('completionScreen');
+    const completionStats = document.getElementById('completionStats');
+
+    const moduleBadge = document.getElementById('moduleBadge');
+    const questionText = document.getElementById('questionText');
+    const answerInput = document.getElementById('answerInput');
+    const submitBtn = document.getElementById('submitBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const feedbackBox = document.getElementById('feedbackBox');
+    const feedbackTitle = document.getElementById('feedbackTitle');
+    const feedbackDetail = document.getElementById('feedbackDetail');
+
+    // Zustandsvariablen
+    let deck = [];
+    let totalCardsInRound = 0;
+    let knownCardsCount = 0;
+    let totalAttempts = 0;
+    let isEvaluated = false;
+
+    // Dropdown mit Modulen befüllen
+    function populateModules() {
+        const modules = [...new Set(rawCards.map(card => card.module))];
+        modules.forEach(mod => {
+            const option = document.createElement('option');
+            option.value = mod;
+            const count = rawCards.filter(c => c.module === mod).length;
+            option.textContent = `${mod} (${count})`;
+            moduleSelect.appendChild(option);
+        });
+        moduleSelect.options[0].textContent = `Alle Module (${rawCards.length} Karten)`;
+    }
+
+    // Fisher-Yates Shuffle
+    function shuffle(array) {
+        const arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    // Runde starten / zurücksetzen
+    function startRound() {
+        const selectedModule = moduleSelect.value;
+        const filtered = selectedModule === 'ALL'
+            ? rawCards
+            : rawCards.filter(card => card.module === selectedModule);
+
+        deck = shuffle(filtered);
+        totalCardsInRound = deck.length;
+        knownCardsCount = 0;
+        totalAttempts = 0;
+        isEvaluated = false;
+
+        quizArea.style.display = 'block';
+        completionScreen.style.display = 'none';
+
+        updateProgress();
+        renderCurrentCard();
+    }
+
+    // Fortschrittsanzeige aktualisieren
+    function updateProgress() {
+        knownCountEl.textContent = knownCardsCount;
+        totalCountEl.textContent = totalCardsInRound;
+        remainingCountEl.textContent = deck.length;
+
+        const percentage = totalCardsInRound === 0
+            ? 0
+            : Math.round((knownCardsCount / totalCardsInRound) * 100);
+        progressBarEl.style.width = `${percentage}%`;
+    }
+
+    // Aktuelle Karte anzeigen
+    function renderCurrentCard() {
+        if (deck.length === 0) {
+            showCompletion();
+            return;
+        }
+
+        const currentCard = deck[0];
+        isEvaluated = false;
+
+        moduleBadge.textContent = currentCard.module;
+        questionText.innerHTML = currentCard.sentence.replace(
+            '___',
+            '<span class="blank-placeholder" id="blankSlot">?</span>'
+        );
+
+        answerInput.value = '';
+        answerInput.disabled = false;
+        submitBtn.style.display = 'block';
+        nextBtn.style.display = 'none';
+
+        feedbackBox.className = 'feedback-box';
+        feedbackTitle.textContent = '';
+        feedbackDetail.textContent = '';
+
+        answerInput.focus();
+    }
+
+    // Eingabe normalisieren (Groß-/Kleinschreibung & überflüssige Leerzeichen ignorieren)
+    function normalizeString(str) {
+        return str.trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    // Antwort auswerten
+    function evaluateAnswer() {
+        if (isEvaluated || deck.length === 0) return;
+
+        const userRaw = answerInput.value;
+        if (userRaw.trim() === '') {
+            answerInput.focus();
+            return;
+        }
+
+        isEvaluated = true;
+        totalAttempts++;
+
+        const currentCard = deck.shift(); // Oberste Karte vom Stapel nehmen
+        const isCorrect = normalizeString(userRaw) === normalizeString(currentCard.answer);
+
+        const blankSlot = document.getElementById('blankSlot');
+        if (blankSlot) {
+            blankSlot.textContent = currentCard.answer;
+        }
+
+        answerInput.disabled = true;
+        submitBtn.style.display = 'none';
+        nextBtn.style.display = 'block';
+
+        if (isCorrect) {
+            // Karte wird entfernt (nicht wieder hinzugefügt)
+            knownCardsCount++;
+            feedbackBox.className = 'feedback-box correct';
+            feedbackTitle.textContent = '✓ Richtig!';
+            feedbackDetail.textContent = `Sehr gut, „${currentCard.answer}“ wurde aus dem Stapel entfernt.`;
+        } else {
+            // Karte wird hinten wieder an den Stapel angefügt
+            deck.push(currentCard);
+            feedbackBox.className = 'feedback-box incorrect';
+            feedbackTitle.textContent = '✕ Leider falsch';
+            feedbackDetail.innerHTML = `Korrekte Antwort: <strong>${currentCard.answer}</strong><br><small>Diese Karte wurde hinten an den Stapel angehängt und kommt später noch einmal dran.</small>`;
+        }
+
+        updateProgress();
+        nextBtn.focus();
+    }
+
+    // Abschlussbildschirm zeigen
+    function showCompletion() {
+        quizArea.style.display = 'none';
+        completionScreen.style.display = 'block';
+        const accuracy = totalAttempts > 0 ? Math.round((totalCardsInRound / totalAttempts) * 100) : 100;
+        completionStats.textContent = `Du hast alle ${totalCardsInRound} Begriffe erfolgreich gemeistert (Trefferquote: ${accuracy}%).`;
+    }
+
+    // Event-Listener
+    submitBtn.addEventListener('click', evaluateAnswer);
+    nextBtn.addEventListener('click', renderCurrentCard);
+    restartBtn.addEventListener('click', startRound);
+    playAgainBtn.addEventListener('click', startRound);
+    moduleSelect.addEventListener('change', startRound);
+
+    // Enter-Taste im Eingabefeld & global für "Nächste Karte"
+    answerInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            if (!isEvaluated) {
+                evaluateAnswer();
+            } else {
+                renderCurrentCard();
+            }
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && isEvaluated && document.activeElement !== answerInput && document.activeElement !== nextBtn) {
+            e.preventDefault();
+            renderCurrentCard();
+        }
+    });
+
+    // Initialisierung
+    populateModules();
+    startRound();
+</script>
+
+</body>
+</html>
